@@ -20,8 +20,17 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
+
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+
+    @Override
+    public UserResponse createUser(CreateUserRequest userRequest) {
+        User user = userMapper.mapCreateUserRequestToUser(userRequest);
+        user.setIsActive(true);
+        User savedUser = userRepository.save(user);
+        return userMapper.mapUserToUserResponse(savedUser);
+    }
 
     @Override
     public Page<UserResponse> getAllUserWithPaging(int pageNumber, int sizeNumber) {
@@ -42,24 +51,17 @@ public class UserServiceImpl implements UserService {
     public UserResponse getById(UUID id) {
         return userRepository.findById(id)
                 .map(userMapper::mapUserToUserResponse)
-                .orElseThrow(()-> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User Not Found."
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"
                 ));
     }
 
     @Override
-    public User create(CreateUserRequest request) {
-        User user = new User();
-        user.setName(request.name());
-        user.setUsername(request.username());
-        user.setPassword(request.password());
-        return null;
-    }
-
-    @Override
     public void deleteById(UUID id) {
-        userRepository.deleteById(id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found"
+                ));
+        userRepository.delete(user);
     }
-
-
 }
